@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nourish — Smart Food Waste Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#18201b;--muted:#778078;--line:#e7ebe5;--paper:#f7f9f5;--green:#b9f36b;--deep:#203b2a;--mint:#eaf5df;--white:#fff;--orange:#f5b96b}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Manrope, sans-serif}
+button,input,select,textarea{font:inherit}.shell{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+.sidebar{background:#fff;border-right:1px solid var(--line);padding:27px 18px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{font-weight:800;font-size:25px;letter-spacing:-1.8px;padding:0 13px}.brand i{display:inline-block;width:10px;height:10px;background:#9bd94e;border-radius:50%;margin-right:8px}
+.brand-sub{font:10px 'DM Mono';letter-spacing:2px;color:#879087;padding:5px 13px 27px}
+.nav-label,.eyebrow{font:10px 'DM Mono';letter-spacing:1.8px;color:#929a91;text-transform:uppercase}
+.nav-label{padding:0 13px 10px}.nav{display:grid;gap:5px}
+.nav button{border:0;background:transparent;text-align:left;padding:12px 13px;border-radius:10px;color:#677168;cursor:pointer;font-weight:650;font-size:13px;display:flex;gap:12px;align-items:center}
+.nav button .ico{width:19px;text-align:center;font-size:16px}.nav button.active{background:#eff7e8;color:#24452b}.nav button:hover{background:#f4f7f1}
+.side-bottom{margin-top:auto;padding:16px 13px 0;border-top:1px solid var(--line)}.tag{display:inline-block;background:#eff7e8;color:#41682b;border-radius:30px;padding:7px 10px;font:10px 'DM Mono';letter-spacing:.7px}
+.side-bottom p{font-size:11px;line-height:1.6;color:#8b938b}
+main{padding:35px clamp(22px,4vw,58px) 55px;max-width:1500px;width:100%;margin:auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}.crumb{font:11px 'DM Mono';color:#8b938b;letter-spacing:1px}.date-chip{border:1px solid var(--line);background:#fff;border-radius:30px;padding:9px 13px;font-size:11px;color:#657067}
+.hero{background:var(--ink);color:white;border-radius:23px;padding:clamp(28px,4vw,52px);min-height:285px;position:relative;overflow:hidden;display:flex;align-items:center}
+.hero:after{content:"";position:absolute;right:2%;top:-28%;width:440px;height:440px;border-radius:50%;background:radial-gradient(circle,rgba(185,243,107,.9) 1.1px,transparent 1.7px);background-size:14px 14px;opacity:.45;mask-image:radial-gradient(circle,black 0%,transparent 68%)}
+.hero-content{position:relative;z-index:1;max-width:720px}.hero .eyebrow{color:#c1d5b7}.hero h1{font-size:clamp(42px,6vw,76px);line-height:.98;letter-spacing:-5px;margin:17px 0 16px;font-weight:800}.hero p{max-width:580px;color:#c6cec5;line-height:1.75;font-size:14px}.hero-actions{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+.btn{border:0;border-radius:30px;padding:12px 18px;background:var(--green);color:#1d2a1e;font-size:12px;font-weight:800;cursor:pointer}.btn.secondary{background:transparent;border:1px solid #667267;color:#fff}.btn.dark{background:var(--ink);color:white}.btn.light{background:#f0f5ec;color:#355333;border:1px solid #e1eadb}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:32px 0 15px}.section-head h2{font-size:25px;letter-spacing:-1.4px;margin:5px 0 4px}.section-head p{font-size:12px;color:var(--muted);margin:0;line-height:1.6}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.metric{background:#fff;border:1px solid var(--line);border-radius:15px;padding:19px 20px;min-height:126px}.metric-top{display:flex;justify-content:space-between;align-items:center}.metric-label{font:10px 'DM Mono';letter-spacing:1px;text-transform:uppercase;color:#818b81}.metric-icon{width:30px;height:30px;background:#f0f6e9;border-radius:9px;display:grid;place-items:center}.metric-value{font-size:30px;font-weight:800;letter-spacing:-1.5px;margin:12px 0 1px}.metric-note{font-size:10px;color:#929a92}
+.two-col{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-top:14px}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:21px;min-width:0}.panel h3{font-size:17px;letter-spacing:-.7px;margin:4px 0}.panel .sub{font-size:11px;color:#899189;margin:0 0 17px}
+.flow-row{display:grid;grid-template-columns:115px 1fr 48px;gap:10px;align-items:center;margin:15px 0;font-size:11px;color:#59645b}.track{height:9px;border-radius:20px;background:#eff2ed;overflow:hidden}.fill{height:100%;border-radius:20px;background:#a9df70}.flow-row:nth-child(3) .fill{background:#7dbb91}.flow-row:nth-child(4) .fill{background:#efbd77}.flow-row b{text-align:right;font:11px 'DM Mono';color:#59645b}
+table{width:100%;border-collapse:collapse;font-size:11px}th{text-align:left;font:9px 'DM Mono';letter-spacing:1px;color:#8c958c;text-transform:uppercase;padding:11px 9px;border-bottom:1px solid var(--line)}td{padding:12px 9px;border-bottom:1px solid #f0f2ee;color:#4c584e}tr:last-child td{border-bottom:0}.status{display:inline-block;padding:5px 8px;border-radius:20px;background:#eef6e8;color:#4b7136;font:9px 'DM Mono'}
+.page-title{font-size:42px;letter-spacing:-2.7px;margin:9px 0 7px}.page-intro{color:#778078;font-size:13px;line-height:1.7;margin:0 0 25px}.form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.field{display:grid;gap:7px}.field label{font:10px 'DM Mono';letter-spacing:.8px;text-transform:uppercase;color:#788279}.field input,.field select,.field textarea{border:1px solid #e1e7de;border-radius:9px;padding:12px;background:#fcfdfb;outline:none;color:#28342a;font-size:12px;width:100%}.field input:focus,.field select:focus,.field textarea:focus{border-color:#91bf6b;box-shadow:0 0 0 3px #eff7e8}.form-card{background:white;border:1px solid var(--line);border-radius:16px;padding:23px}.form-actions{display:flex;justify-content:flex-end;margin-top:18px}.notice{font-size:11px;line-height:1.6;padding:13px 15px;background:#fff8ed;border:1px solid #f5e4c8;color:#85602c;border-radius:10px;margin:15px 0}
+.record-layout{display:grid;grid-template-columns:1fr 1fr;gap:14px}.big-stat{font-size:34px;font-weight:800;letter-spacing:-2px}.mini-list{display:grid;gap:10px}.mini-item{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f0f2ee;padding:10px 0;font-size:12px}.mini-item:last-child{border:0}
+.chart-bars{display:flex;align-items:end;gap:13px;height:190px;padding:12px 5px 0;border-bottom:1px solid var(--line)}.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:end;height:100%;gap:7px}.bar{width:min(35px,70%);background:#b9e78b;border-radius:7px 7px 2px 2px;min-height:3px}.bar-label{font:9px 'DM Mono';color:#899189}.bar-value{font:9px 'DM Mono';color:#536253}
+.empty{padding:30px;text-align:center;color:#899189;font-size:12px}.hidden{display:none!important}.toast{position:fixed;right:24px;bottom:24px;background:#203b2a;color:white;padding:13px 18px;border-radius:10px;font-size:12px;box-shadow:0 10px 30px #0002;z-index:10}
+.footer{border-top:1px solid var(--line);margin-top:38px;padding-top:15px;display:flex;justify-content:space-between;color:#929a92;font:9px 'DM Mono';letter-spacing:.8px}
+@media(max-width:1000px){.metrics{grid-template-columns:repeat(2,1fr)}.two-col{grid-template-columns:1fr}.shell{grid-template-columns:210px 1fr}.form-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){.shell{display:block}.sidebar{height:auto;position:relative;padding:15px;border-right:0;border-bottom:1px solid var(--line)}.brand-sub,.side-bottom,.nav-label{display:none}.nav{display:flex;overflow-x:auto;margin-top:12px}.nav button{white-space:nowrap;padding:9px 11px;font-size:11px}.nav button .ico{display:none}main{padding:20px 15px 35px}.hero{min-height:260px}.hero h1{letter-spacing:-3px}.metrics{grid-template-columns:repeat(2,1fr);gap:8px}.metric{padding:14px;min-height:112px}.metric-value{font-size:25px}.form-grid,.record-layout{grid-template-columns:1fr}.page-title{font-size:34px}.footer{font-size:8px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+  <div class="brand"><i></i>nourish<span style="font-weight:400">/</span></div>
+  <div class="brand-sub">SMART FOOD SYSTEMS</div>
+  <div class="nav-label">WORKSPACE</div>
+  <nav class="nav">
+    <button class="active" data-page="overview"><span class="ico">⌂</span>Overview</button>
+    <button data-page="records"><span class="ico">▤</span>Daily records</button>
+    <button data-page="surplus"><span class="ico">↗</span>Surplus board</button>
+    <button data-page="organic"><span class="ico">♻</span>Organic waste</button>
+    <button data-page="insights"><span class="ico">▥</span>Insights</button>
+    <button data-page="about"><span class="ico">ⓘ</span>About project</button>
+  </nav>
+  <div class="side-bottom"><span class="tag">SCIX INDIA · STAGE 1</span><p>Institutional kitchen pilot<br>Prototype · Demo data</p></div>
+</aside>
+<main>
+  <div class="topbar"><div class="crumb">SCIX INDIA / ENGINEERING / FOOD SYSTEMS</div><div class="date-chip" id="today"></div></div>
+
+  <section id="page-overview" class="page">
+    <div class="hero"><div class="hero-content">
+      <div class="eyebrow">FOOD SYSTEMS · BETTER TOMORROWS</div>
+      <h1>Make every<br>meal count.</h1>
+      <p>A data-informed workflow to estimate surplus, coordinate safe redistribution and track organic waste in institutional kitchens.</p>
+      <div class="hero-actions"><button class="btn" onclick="showPage('records')">＋ Add food record</button><button class="btn secondary" onclick="showPage('surplus')">Explore surplus board ↗</button></div>
+    </div></div>
+    <div class="section-head"><div><div class="eyebrow">01 / KITCHEN OVERVIEW</div><h2>Your kitchen at a glance</h2><p>Track where prepared food goes, from serving to redistribution and composting.</p></div><span class="tag">LIVE LOCAL DATA</span></div>
+    <div class="metrics" id="metrics"></div>
+    <div class="two-col">
+      <div class="panel"><div class="eyebrow">FOOD FLOW</div><h3>Where the food goes</h3><p class="sub">Mass-balance view from the kitchen records.</p><div id="flow"></div></div>
+      <div class="panel"><div class="eyebrow">RECENT ACTIVITY</div><h3>Latest kitchen records</h3><p class="sub">The most recently recorded meals.</p><div id="recent"></div></div>
+    </div>
+    <p class="page-intro" style="margin-top:17px">Demo data is illustrative. Replace it with genuine kitchen observations during a pilot.</p>
+  </section>
+
+  <section id="page-records" class="page hidden">
+    <div class="eyebrow">02 / DAILY INPUT</div><h1 class="page-title">Daily kitchen records</h1><p class="page-intro">Capture what was prepared, served and left over. All quantities are recorded in kilograms and stored in SQLite.</p>
+    <div class="form-card">
+      <div class="eyebrow">NEW MEAL ENTRY</div><h3 style="margin:7px 0 20px">Add a kitchen record</h3>
+      <form id="recordForm">
+        <div class="form-grid">
+          <div class="field"><label>Record date</label><input type="date" name="record_date" id="recordDate" required></div>
+          <div class="field"><label>Meal</label><select name="meal"><option>Breakfast</option><option>Lunch</option><option>Snacks</option><option>Dinner</option></select></div>
+          <div class="field"><label>Food prepared (kg)</label><input type="number" name="prepared" min="0.1" step="0.1" placeholder="e.g. 100" required></div>
+          <div class="field"><label>Food served / consumed (kg)</label><input type="number" name="served" min="0" step="0.1" placeholder="e.g. 85" required></div>
+          <div class="field"><label>Leftovers recorded (kg)</label><input type="number" name="leftovers" min="0" step="0.1" placeholder="e.g. 15" required></div>
+          <div class="field"><label>Redistributed (kg)</label><input type="number" name="donated" min="0" step="0.1" value="0" required></div>
+          <div class="field"><label>Sent for composting (kg)</label><input type="number" name="compost" min="0" step="0.1" value="0" required></div>
+          <div class="field"><label>Recipient / organisation</label><input name="recipient" placeholder="Optional"></div>
+          <div class="field"><label>Pickup status</label><select name="status"><option>Not listed</option><option>Listed</option><option>Pending</option><option>Scheduled</option><option>Collected</option><option>Cancelled</option></select></div>
+          <div class="field" style="grid-column:1/-1"><label>Notes</label><textarea name="notes" rows="2" placeholder="Meal details or observations"></textarea></div>
+        </div>
+        <div class="form-actions"><button class="btn dark" type="submit">Save kitchen record ↗</button></div>
+      </form>
+    </div>
+    <div class="section-head"><div><div class="eyebrow">RECORD HISTORY</div><h2>Recorded meals</h2><p>Review the entries saved in your local database.</p></div></div>
+    <div class="panel" id="recordTable"></div>
+  </section>
+
+  <section id="page-surplus" class="page hidden">
+    <div class="eyebrow">03 / REDISTRIBUTION</div><h1 class="page-title">Surplus board</h1><p class="page-intro">Track suitable surplus offers, recipient details and pickup progress. The responsible food provider must verify food safety before donation.</p>
+    <div class="metrics" id="surplusMetrics"></div>
+    <div class="section-head"><div><div class="eyebrow">AVAILABLE RECORDS</div><h2>Surplus from the kitchen</h2><p>Update the redistribution and pickup details for each meal record.</p></div></div>
+    <div class="panel" id="surplusTable"></div>
+    <div class="notice">Food safety responsibility: this app does not certify food as safe. A responsible provider must verify handling, time and suitability before donation.</div>
+  </section>
+
+  <section id="page-organic" class="page hidden">
+    <div class="eyebrow">04 / ORGANIC LOOP</div><h1 class="page-title">Organic waste management</h1><p class="page-intro">Record food waste that is not redistributed and is sent for composting or other approved processing.</p>
+    <div class="metrics" id="organicMetrics"></div>
+    <div class="section-head"><div><div class="eyebrow">PROCESSING RECORDS</div><h2>Composting activity</h2><p>See the meal entries with quantities assigned to organic processing.</p></div><button class="btn light" onclick="showPage('records')">＋ Add record</button></div>
+    <div class="panel" id="organicTable"></div>
+  </section>
+
+  <section id="page-insights" class="page hidden">
+    <div class="eyebrow">05 / ANALYTICS</div><h1 class="page-title">Understand the pattern</h1><p class="page-intro">Explore food quantities recorded over time. These charts describe entered records; they are not a validated prediction model.</p>
+    <div class="metrics" id="insightMetrics"></div>
+    <div class="two-col">
+      <div class="panel"><div class="eyebrow">DAILY FOOD FLOW</div><h3>Prepared vs served</h3><p class="sub">Daily quantities in kilograms.</p><div id="dailyChart"></div></div>
+      <div class="panel"><div class="eyebrow">WASTE DESTINATION</div><h3>Leftover allocation</h3><p class="sub">Redistributed, composted and not yet assigned.</p><div id="allocationChart"></div></div>
+    </div>
+    <div class="section-head"><div><div class="eyebrow">DATA EXPORT</div><h2>Take your records with you</h2><p>Download the current kitchen dataset as a CSV file.</p></div><button class="btn dark" onclick="downloadCSV()">Download CSV ↓</button></div>
+  </section>
+
+  <section id="page-about" class="page hidden">
+    <div class="eyebrow">SCIX INDIA HACKATHON · ENGINEERING</div><h1 class="page-title">Smart Food Waste<br>Management System</h1><p class="page-intro">A software-first workflow designed for college hostels, canteens and institutional kitchens.</p>
+    <div class="hero" style="min-height:220px"><div class="hero-content"><div class="eyebrow">THE IDEA</div><h1 style="font-size:46px;letter-spacing:-2px">One workflow.<br>Three outcomes.</h1><p>Estimate likely surplus, coordinate redistribution and account for organic waste.</p></div></div>
+    <div class="three" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:15px">
+      <div class="panel"><div class="eyebrow">01 / ESTIMATE</div><h3>Learn from records</h3><p class="sub">Use daily meal, attendance and leftover records to understand likely surplus. Prediction requires future validation.</p></div>
+      <div class="panel"><div class="eyebrow">02 / REDISTRIBUTE</div><h3>Coordinate surplus</h3><p class="sub">List surplus quantity and record recipient, pickup and status.</p></div>
+      <div class="panel"><div class="eyebrow">03 / RECYCLE</div><h3>Track organic waste</h3><p class="sub">Record non-redistributed organic waste sent for composting or approved processing.</p></div>
+    </div>
+    <div class="two-col">
+      <div class="panel"><div class="eyebrow">TECH STACK</div><h3>Built for a practical pilot</h3><p class="sub">Python · Flask · SQLite · HTML · CSS · JavaScript</p></div>
+      <div class="panel"><div class="eyebrow">RESPONSIBLE USE</div><h3>Safety and limitations</h3><p class="sub">The app does not certify food as safe. No field trial or measured impact is claimed. Sample data is illustrative.</p></div>
+    </div>
+    <div class="panel" style="margin-top:14px"><div class="eyebrow">REFERENCES FROM THE PROJECT PROPOSAL</div>
+      <p class="sub"><a href="https://wri-india.org/perspectives/defining-food-waste-sustainable-food-systems" target="_blank">WRI India — Food waste context</a> · <a href="https://sharefood.eatrightindia.gov.in/about.html" target="_blank">FSSAI IFSA</a> · <a href="https://perfectlygood.in/about" target="_blank">Perfectly Good</a> · <a href="https://foodconnect.asia/" target="_blank">Food Connect</a></p>
+    </div>
+  </section>
+  <div class="footer"><span>NOURISH / SMART FOOD WASTE MANAGEMENT</span><span>SCIX INDIA HACKATHON · PROTOTYPE</span></div>
+</main>
+</div>
+<div id="toast" class="toast hidden"></div>
+<script>
+let records=[];
+const fmt=n=>(Number(n)||0).toLocaleString("en-IN",{maximumFractionDigits:1});
+const sum=k=>records.reduce((a,r)=>a+Number(r[k]||0),0);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg){let t=document.getElementById("toast");t.textContent=msg;t.classList.remove("hidden");setTimeout(()=>t.classList.add("hidden"),2600)}
+function showPage(p){document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));document.getElementById("page-"+p).classList.remove("hidden");document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===p));renderAll();window.scrollTo({top:0,behavior:"smooth"})}
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+document.getElementById("today").textContent=new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"});document.getElementById("recordDate").value=new Date().toISOString().slice(0,10);
+async function load(){let r=await fetch("/api/records");records=await r.json();renderAll()}
+function metric(label,value,note,icon){return `<div class="metric"><div class="metric-top"><span class="metric-label">${label}</span><span class="metric-icon">${icon}</span></div><div class="metric-value">${value}</div><div class="metric-note">${note}</div></div>`}
+function table(rows,headers){if(!rows.length)return `<div class="empty">No records yet. Add a kitchen entry to get started.</div>`;return `<div style="overflow-x:auto"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
+function renderOverview(){
+let prep=sum("prepared"),served=sum("served"),left=sum("leftovers"),don=sum("donated"),comp=sum("compost"),un=Math.max(0,left-don-comp);
+document.getElementById("metrics").innerHTML=[
+metric("Prepared",fmt(prep)+" kg","Food recorded","🍲"),metric("Served",fmt(served)+" kg","Meals served / consumed","✓"),metric("Redistributed",fmt(don)+" kg",left?fmt(don/left*100)+"% of leftovers":"No leftovers yet","↗"),metric("Organic waste",fmt(comp)+" kg","Recorded for composting","♻")
+].join("");
+let items=[["Served",served],["Redistributed",don],["Composting",comp],["Not yet assigned",un]],max=Math.max(...items.map(x=>x[1]),1);
+document.getElementById("flow").innerHTML=items.map(x=>`<div class="flow-row"><span>${x[0]}</span><div class="track"><div class="fill" style="width:${x[1]/max*100}%"></div></div><b>${fmt(x[1])} kg</b></div>`).join("");
+document.getElementById("recent").innerHTML=table(records.slice(0,4).map(r=>[esc(r.record_date),esc(r.meal),fmt(r.leftovers)+" kg",`<span class="status">${esc(r.status)}</span>`]),["Date","Meal","Leftover","Status"]);
+}
+function renderRecords(){
+document.getElementById("recordTable").innerHTML=table(records.map(r=>[r.id,esc(r.record_date),esc(r.meal),fmt(r.prepared),fmt(r.served),fmt(r.leftovers),fmt(r.donated),fmt(r.compost),r.demo?'<span class="status">DEMO</span>':'<span class="status">LIVE</span>',`<button class="btn light" style="padding:6px 10px" onclick="removeRecord(${r.id})">Delete</button>`]),["ID","Date","Meal","Prepared","Served","Leftover","Donated","Compost","Type","Action"]);
+}
+function renderSurplus(){
+let left=sum("leftovers"),don=sum("donated"),comp=sum("compost"),un=Math.max(0,left-don-comp);
+document.getElementById("surplusMetrics").innerHTML=[metric("Leftovers",fmt(left)+" kg","Total recorded","🍱"),metric("Redistributed",fmt(don)+" kg","Recorded donations","↗"),metric("Composted",fmt(comp)+" kg","Organic processing","♻"),metric("Unassigned",fmt(un)+" kg","Remaining allocation","○")].join("");
+let rows=records.filter(r=>Number(r.leftovers)>0).map(r=>[r.id,esc(r.record_date),esc(r.meal),fmt(r.leftovers),fmt(r.donated),fmt(r.compost),fmt(Math.max(0,r.leftovers-r.donated-r.compost)),esc(r.recipient||"—"),`<span class="status">${esc(r.status)}</span>`,`<button class="btn light" style="padding:6px 10px" onclick="editSurplus(${r.id})">Update</button>`]);
+document.getElementById("surplusTable").innerHTML=table(rows,["ID","Date","Meal","Leftover","Donated","Compost","Unassigned","Recipient","Pickup","Action"]);
+}
+function renderOrganic(){
+let left=sum("leftovers"),comp=sum("compost"),un=Math.max(0,left-sum("donated")-comp);
+document.getElementById("organicMetrics").innerHTML=[metric("Organic waste",fmt(comp)+" kg","Recorded for composting","♻"),metric("Leftovers",fmt(left)+" kg","Before allocation","🍃"),metric("Not assigned",fmt(un)+" kg","Requires recorded destination","○"),metric("Meal records",records.length,"Total entries","▤")].join("");
+document.getElementById("organicTable").innerHTML=table(records.filter(r=>Number(r.compost)>0).map(r=>[esc(r.record_date),esc(r.meal),fmt(r.leftovers)+" kg",fmt(r.compost)+" kg",esc(r.notes||"—")]),["Date","Meal","Leftovers","Composted","Notes"]);
+}
+function chartBars(el,vals){let max=Math.max(...vals.map(v=>v.v),1);el.innerHTML=`<div class="chart-bars">${vals.map(v=>`<div class="bar-col"><span class="bar-value">${fmt(v.v)}</span><div class="bar" style="height:${Math.max(2,v.v/max*125)}px"></div><span class="bar-label">${v.l}</span></div>`).join("")}</div>`}
+function renderInsights(){
+let p=sum("prepared"),s=sum("served"),l=sum("leftovers"),d=sum("donated"),c=sum("compost");
+document.getElementById("insightMetrics").innerHTML=[metric("Prepared",fmt(p)+" kg","All records","🍲"),metric("Served",fmt(s)+" kg","All records","✓"),metric("Leftovers",fmt(l)+" kg","All records","🍱"),metric("Redistribution",fmt(d)+" kg","All records","↗")].join("");
+let dates=[...new Set(records.map(r=>r.record_date))].sort().slice(-7);
+chartBars(document.getElementById("dailyChart"),dates.map(day=>({l:day.slice(5),v:records.filter(r=>r.record_date===day).reduce((a,r)=>a+Number(r.prepared),0)})));
+chartBars(document.getElementById("allocationChart"),[{l:"Donated",v:d},{l:"Compost",v:c},{l:"Unassigned",v:Math.max(0,l-d-c)}]);
+}
+function renderAll(){renderOverview();renderRecords();renderSurplus();renderOrganic();renderInsights()}
+document.getElementById("recordForm").addEventListener("submit",async e=>{e.preventDefault();let f=new FormData(e.target),o=Object.fromEntries(f.entries());["prepared","served","leftovers","donated","compost"].forEach(k=>o[k]=Number(o[k]));let res=await fetch("/api/records",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)});let data=await res.json();if(!res.ok){toast(data.error);return}e.target.reset();document.getElementById("recordDate").value=new Date().toISOString().slice(0,10);await load();toast("Kitchen record saved successfully.")});
+async function removeRecord(id){if(!confirm("Delete this record?"))return;await fetch("/api/records/"+id,{method:"DELETE"});await load();toast("Record deleted.")}
+async function editSurplus(id){let r=records.find(x=>x.id===id);let donated=prompt("Total redistributed quantity (kg):",r.donated);if(donated===null)return;let compost=prompt("Total compost quantity (kg):",r.compost);if(compost===null)return;let recipient=prompt("Recipient / organisation:",r.recipient||"");if(recipient===null)return;let status=prompt("Pickup status (Not listed, Listed, Pending, Scheduled, Collected, Cancelled):",r.status);if(status===null)return;let res=await fetch("/api/records/"+id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({donated:Number(donated),compost:Number(compost),recipient,status})});let data=await res.json();if(!res.ok){toast(data.error);return}await load();toast("Surplus details updated.")}
+function downloadCSV(){let cols=["record_date","meal","prepared","served","leftovers","donated","compost","recipient","status","notes","demo"];let csv=[cols.join(","),...records.map(r=>cols.map(k=>'"'+String(r[k]??"").replaceAll('"','""')+'"').join(","))].join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="food_waste_records.csv";a.click();URL.revokeObjectURL(a.href)}
+load();
+</script>
+</body></html>
