@@ -1,6 +1,9 @@
-import sqlite3
+ import sqlite3
+import hashlib
+import json
+import random
 from pathlib import Path
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import pandas as pd
 import plotly.express as px
@@ -88,6 +91,26 @@ def init_db():
             notes TEXT DEFAULT '',
             demo INTEGER DEFAULT 0
         )""")
+        con.execute("""
+        CREATE TABLE IF NOT EXISTS sensor_readings(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at TEXT NOT NULL,
+            sensor_name TEXT NOT NULL,
+            reading REAL NOT NULL,
+            unit TEXT NOT NULL,
+            simulation INTEGER NOT NULL DEFAULT 1
+        )""")
+        con.execute("""
+        CREATE TABLE IF NOT EXISTS blockchain_transactions(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at TEXT NOT NULL,
+            record_id INTEGER NOT NULL,
+            action TEXT NOT NULL,
+            quantity REAL NOT NULL,
+            recipient TEXT DEFAULT '',
+            previous_hash TEXT NOT NULL,
+            block_hash TEXT NOT NULL
+        )""")
         count = con.execute("SELECT COUNT(*) FROM records").fetchone()[0]
         if count == 0:
             rows = [
@@ -125,6 +148,78 @@ def update_allocation(record_id, donated, compost, recipient, status):
 def delete_record(record_id):
     with get_connection() as con:
         con.execute("DELETE FROM records WHERE id=?", (record_id,))
+
+def save_sensor_readings(readings):
+    """Store generated virtual sensor readings; these are not physical measurements."""
+    stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with get_connection() as con:
+        con.executemany(
+            "INSERT INTO sensor_readings(created_at,sensor_name,reading,unit,simulation) VALUES(?,?,?,?,1)",
+            [(stamp, name, float(value), unit) for name, value, unit in readings],
+        )
+
+
+def load_sensor_readings(limit=100):
+    with get_connection() as con:
+        rows = con.execute(
+            "SELECT * FROM sensor_readings ORDER BY id DESC LIMIT ?", (limit,)
+        ).fetchall()
+    return pd.DataFrame([dict(r) for r in rows])
+
+
+def add_blockchain_transaction(record_id, quantity, recipient, action="Food redistribution"):
+    """Append a locally stored hash-linked demonstration record."""
+    with get_connection() as con:
+        last = con.execute(
+            "SELECT block_hash FROM blockchain_transactions ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+        previous_hash = last[0] if last else "GENESIS"
+        created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        payload = {
+            "created_at": created_at,
+            "record_id": int(record_id),
+            "action": str(action),
+            "quantity": round(float(quantity), 3),
+            "recipient": str(recipient or ""),
+            "previous_hash": previous_hash,
+        }
+        canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+        block_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        con.execute(
+            """INSERT INTO blockchain_transactions
+               (created_at,record_id,action,quantity,recipient,previous_hash,block_hash)
+               VALUES(?,?,?,?,?,?,?)""",
+            (created_at, int(record_id), str(action), float(quantity), str(recipient or ""), previous_hash, block_hash),
+        )
+
+
+def load_blockchain_transactions():
+    with get_connection() as con:
+        rows = con.execute("SELECT * FROM blockchain_transactions ORDER BY id ASC").fetchall()
+    return pd.DataFrame([dict(r) for r in rows])
+
+
+def verify_blockchain(frame):
+    """Check hash links and recompute each locally simulated block hash."""
+    previous_hash = "GENESIS"
+    for row in frame.to_dict("records"):
+        if row["previous_hash"] != previous_hash:
+            return False, f"Broken previous-hash link at transaction #{row['id']}"
+        payload = {
+            "created_at": row["created_at"],
+            "record_id": int(row["record_id"]),
+            "action": row["action"],
+            "quantity": round(float(row["quantity"]), 3),
+            "recipient": row["recipient"] or "",
+            "previous_hash": row["previous_hash"],
+        }
+        canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+        expected_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        if expected_hash != row["block_hash"]:
+            return False, f"Hash mismatch at transaction #{row['id']}"
+        previous_hash = row["block_hash"]
+    return True, "All stored transaction hashes and links are valid."
+
 
 def calculate_balance(frame):
     if frame.empty:
@@ -164,7 +259,8 @@ with st.sidebar:
     page = st.radio(
         "Navigation",
         ["Dashboard", "Record Meal", "Surplus Redistribution",
-         "Compost Tracking", "Surplus Estimate", "Data & Export", "About"],
+         "Compost Tracking", "Surplus Estimate", "IoT Sensor Monitoring",
+         "AI Food Prediction", "Blockchain Ledger", "Data & Export", "About"],
         label_visibility="collapsed",
     )
     st.divider()
@@ -309,7 +405,9 @@ elif page == "Surplus Redistribution":
                         st.error("Confirm the food-safety process before saving redistributed food.")
                     else:
                         update_allocation(rid, donated, compost, recipient, status)
-                        st.success("Allocation updated.")
+                        if donated > 0:
+                            add_blockchain_transaction(rid, donated, recipient)
+                        st.success("Allocation updated. Donation transaction added to the local hash ledger when quantity was greater than zero.")
                         st.rerun()
         section("TRACKING", "Redistribution records")
         st.dataframe(df[["id", "record_date", "meal", "leftovers", "donated", "recipient", "status"]],
@@ -370,6 +468,135 @@ elif page == "Data & Export":
             st.success("Record deleted.")
             st.rerun()
 
+# ---------- Virtual IoT sensor monitoring ----------
+elif page == "IoT Sensor Monitoring":
+    hero("VIRTUAL IOT LAB", "IoT sensor monitoring", "Explore simulated kitchen sensors without connecting physical hardware.")
+    st.warning("Simulation only: readings below are generated by software. They are not measurements from real sensors or food-safety instruments.")
+    latest = df.iloc[0] if not df.empty else None
+    base_prepared = float(latest["prepared"]) if latest is not None else 80.0
+    base_leftovers = float(latest["leftovers"]) if latest is not None else 10.0
+    st.markdown('<div class="panel">', unsafe_allow_html=True)
+    section("VIRTUAL DEVICE CONTROL", "Generate a new sensor reading")
+    st.write("Generate a simulated set of readings for a smart kitchen weighing station, bin-level sensor and storage-temperature sensor.")
+    if st.button("⚡ Generate simulated sensor readings", type="primary", use_container_width=True):
+        readings = [
+            ("Prepared-food scale", max(0.0, random.gauss(base_prepared, max(1.0, base_prepared * 0.04))), "kg"),
+            ("Leftover-food scale", max(0.0, random.gauss(base_leftovers, max(0.5, base_leftovers * 0.08))), "kg"),
+            ("Waste-bin fill sensor", min(100.0, max(0.0, random.gauss(62, 9))), "%"),
+            ("Storage temperature sensor", min(8.0, max(1.0, random.gauss(4.0, 0.6))), "°C"),
+        ]
+        save_sensor_readings(readings)
+        st.success("A new simulated sensor batch has been saved.")
+        st.rerun()
+    st.markdown('</div>', unsafe_allow_html=True)
+    sensor_df = load_sensor_readings(100)
+    if sensor_df.empty:
+        st.info("No virtual readings yet. Select the button above to generate the first sensor batch.")
+    else:
+        latest_batch = sensor_df.iloc[0]["created_at"]
+        batch = sensor_df[sensor_df["created_at"] == latest_batch]
+        cols = st.columns(4)
+        for col, sensor_name in zip(cols, ["Prepared-food scale", "Leftover-food scale", "Waste-bin fill sensor", "Storage temperature sensor"]):
+            match = batch[batch["sensor_name"] == sensor_name]
+            if not match.empty:
+                r = match.iloc[0]
+                col.metric(sensor_name, f"{r['reading']:.1f} {r['unit']}")
+        section("SENSOR HISTORY", "Recent virtual readings")
+        chart_df = sensor_df.sort_values("id")
+        fig = px.line(chart_df, x="created_at", y="reading", color="sensor_name", markers=True, title="Simulated sensor readings (units differ by sensor)")
+        fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="white", margin=dict(t=50,b=10,l=10,r=10))
+        st.plotly_chart(fig, use_container_width=True)
+        st.dataframe(sensor_df.drop(columns=["simulation"]), use_container_width=True, hide_index=True)
+
+# ---------- AI / ML food prediction ----------
+elif page == "AI Food Prediction":
+    hero("MACHINE LEARNING LAB", "AI food prediction", "Use recorded meal history to estimate future food demand.")
+    if df.empty:
+        st.info("Add meal records first. The prediction model needs historical data.")
+    else:
+        st.warning("Predictions are decision-support estimates, not guarantees. Sample/demo records are illustrative and should not be treated as real operational evidence.")
+        left, right = st.columns(2)
+        meal_choice = left.selectbox("Meal to predict", ["Breakfast", "Lunch", "Dinner", "Snacks"])
+        prediction_date = right.date_input("Date to estimate", value=date.today() + timedelta(days=1), key="ai_prediction_date")
+        model_data = df.copy()
+        meal_codes = {"Breakfast": 0, "Lunch": 1, "Dinner": 2, "Snacks": 3}
+        model_data["meal_code"] = model_data["meal"].map(meal_codes).fillna(0).astype(int)
+        model_data["weekday"] = pd.to_datetime(model_data["record_date"], errors="coerce").dt.weekday.fillna(0).astype(int)
+        model_data["month"] = pd.to_datetime(model_data["record_date"], errors="coerce").dt.month.fillna(1).astype(int)
+        model_data = model_data.dropna(subset=["served", "prepared"])
+        selected_history = model_data[model_data["meal"] == meal_choice]
+        features = ["meal_code", "weekday", "month"]
+        future_row = pd.DataFrame([{
+            "meal_code": meal_codes[meal_choice],
+            "weekday": prediction_date.weekday(),
+            "month": prediction_date.month,
+        }])
+        st.markdown('<div class="panel">', unsafe_allow_html=True)
+        section("MODEL OUTPUT", "Estimated food demand")
+        if len(model_data) >= 5 and model_data["meal"].nunique() >= 2:
+            try:
+                from sklearn.ensemble import RandomForestRegressor
+                from sklearn.metrics import mean_absolute_error
+                from sklearn.model_selection import train_test_split
+                X = model_data[features]
+                y = model_data["served"].astype(float)
+                X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42)
+                model = RandomForestRegressor(n_estimators=120, random_state=42, min_samples_leaf=1)
+                model.fit(X_train, y_train)
+                prediction = max(0.0, float(model.predict(future_row[features])[0]))
+                test_prediction = model.predict(X_test)
+                mae = mean_absolute_error(y_test, test_prediction)
+                st.metric("Predicted consumed quantity", f"{prediction:.1f} kg")
+                st.caption(f"Model: Random Forest Regressor · Holdout MAE: {mae:.1f} kg · Training rows: {len(X_train)}")
+                st.success("A machine-learning model was trained on the records currently in this database. Accuracy may change as more verified records are added.")
+            except ImportError:
+                st.error("Scikit-learn is not installed. Add scikit-learn to requirements.txt and redeploy.")
+            except Exception as exc:
+                st.error(f"The model could not be trained: {exc}")
+        else:
+            if not selected_history.empty:
+                baseline = float(selected_history["served"].mean())
+                st.metric("Historical average consumed quantity", f"{baseline:.1f} kg")
+                st.info(f"There are {len(model_data)} total records. At least 5 records across 2 or more meal types are required before this page trains the Random Forest model. This is a historical baseline, not an ML prediction.")
+            else:
+                st.info("No history exists for this meal type yet. Add more meal records to build a useful estimate.")
+        st.markdown('</div>', unsafe_allow_html=True)
+        if not selected_history.empty:
+            section("HISTORICAL DATA", f"Recorded consumption for {meal_choice}")
+            hist = selected_history.sort_values("record_date")
+            fig = px.line(hist, x="record_date", y="served", markers=True, title="Historical served quantity")
+            fig.update_traces(line=dict(color="#23834b", width=3), marker=dict(size=8))
+            fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="white", margin=dict(t=50,b=10,l=10,r=10))
+            st.plotly_chart(fig, use_container_width=True)
+
+# ---------- Blockchain-style donation ledger ----------
+elif page == "Blockchain Ledger":
+    hero("TRACEABILITY LAB", "Blockchain donation ledger", "Review donation events stored in a locally simulated hash-linked ledger.")
+    st.warning("Prototype limitation: this is a local SHA-256 hash-chain demonstration stored in SQLite. It is not a decentralized blockchain, and a database administrator could still alter the database and recompute the chain.")
+    ledger = load_blockchain_transactions()
+    if ledger.empty:
+        st.info("No donation transactions have been added yet. Save a redistribution with a quantity greater than zero to create the first ledger entry.")
+    else:
+        valid, message = verify_blockchain(ledger)
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Ledger transactions", len(ledger))
+        c2.metric("Food recorded", f"{ledger['quantity'].sum():.1f} kg")
+        c3.metric("Integrity check", "Valid" if valid else "Failed")
+        if valid:
+            st.success(message)
+        else:
+            st.error(message)
+        section("AUDIT TRAIL", "Hash-linked donation records")
+        st.dataframe(ledger, use_container_width=True, hide_index=True)
+        st.download_button("⬇ Download ledger as CSV", ledger.to_csv(index=False).encode("utf-8"), "blockchain_demo_ledger.csv", "text/csv")
+    if st.button("Verify ledger integrity", use_container_width=True):
+        ledger = load_blockchain_transactions()
+        if ledger.empty:
+            st.info("The ledger is empty; there are no transactions to verify.")
+        else:
+            valid, message = verify_blockchain(ledger)
+            (st.success if valid else st.error)(message)
+
 # ---------- About ----------
 elif page == "About":
     hero("PROJECT INFORMATION", "About the prototype", "A digital concept for improving food-waste visibility in institutional kitchens.")
@@ -383,13 +610,16 @@ elif page == "About":
     st.write("")
     section("TECHNOLOGY", "Built with")
     x, y, z = st.columns(3)
-    x.markdown('<div class="panel"><h3>🐍 Python</h3><p>Application logic</p></div>', unsafe_allow_html=True)
-    y.markdown('<div class="panel"><h3>🗄️ SQLite</h3><p>Local record storage</p></div>', unsafe_allow_html=True)
+    x.markdown('<div class="panel"><h3>🐍 Python</h3><p>Application logic and virtual device simulation</p></div>', unsafe_allow_html=True)
+    y.markdown('<div class="panel"><h3>🗄️ SQLite</h3><p>Meal, sensor and hash-ledger storage</p></div>', unsafe_allow_html=True)
     z.markdown('<div class="panel"><h3>📊 Streamlit</h3><p>Interactive web interface</p></div>', unsafe_allow_html=True)
+    st.markdown('<div class="panel"><h3>🤖 AI / ML</h3><p>Random Forest model when sufficient historical records are available</p><h3>📡 Virtual IoT</h3><p>Software-generated sensor readings; no physical sensors connected</p><h3>🔗 Blockchain-style ledger</h3><p>Local SHA-256 hash-linked donation records; not a decentralized network</p></div>', unsafe_allow_html=True)
     section("TRANSPARENCY", "Limitations")
     st.markdown("""
     - Uses a local SQLite database file.
-    - The estimate is a simple historical average, not a validated forecasting model.
+    - AI predictions require enough historical records; small datasets show a historical baseline instead.
+    - IoT readings are simulated in software and are not physical sensor measurements.
+    - The blockchain page is a local hash-chain demonstration, not a decentralized blockchain network.
     - The prototype does not verify food safety, recipient eligibility, or pickup completion.
     - The app has no login or role-based access control.
     - Hosted local files may not provide durable database storage across app restarts or rebuilds.
