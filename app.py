@@ -145,10 +145,6 @@ def update_allocation(record_id, donated, compost, recipient, status):
             UPDATE records SET donated=?, compost=?, recipient=?, status=? WHERE id=?
         """, (donated, compost, recipient, status, record_id))
 
-def delete_record(record_id):
-    with get_connection() as con:
-        con.execute("DELETE FROM records WHERE id=?", (record_id,))
-
 def save_sensor_readings(readings):
     """Store generated virtual sensor readings; these are not physical measurements."""
     stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -458,15 +454,7 @@ elif page == "Data & Export":
         st.download_button("⬇ Download records as CSV", df.to_csv(index=False).encode("utf-8"),
                            "food_waste_records.csv", "text/csv")
         st.dataframe(df, use_container_width=True, hide_index=True)
-        st.write("")
-        section("DATA MANAGEMENT", "Delete a record")
-        record_ids = df["id"].astype(int).tolist()
-        rid = st.selectbox("Record ID to delete", record_ids)
-        confirm = st.checkbox("I understand this permanently deletes the selected record.")
-        if st.button("Delete selected record", disabled=not confirm):
-            delete_record(int(rid))
-            st.success("Record deleted.")
-            st.rerun()
+        st.caption("Historical meal records are retained for trend analysis, AI/ML predictions and reporting.")
 
 # ---------- Virtual IoT sensor monitoring ----------
 elif page == "IoT Sensor Monitoring":
